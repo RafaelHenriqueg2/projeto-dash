@@ -42,8 +42,8 @@ Acesse [o dashboard local](http://127.0.0.1:8050/) no navegador. Para regenerar 
 
 ## Integrantes
 
-Nomes dos integrantes a preencher pelo grupo.
+Rafael Henrique, Samuel Corazzi, João Luiz
 
 ## Uso de IA
 
-O Codex foi usado para buscar e conferir a base no Kaggle, elaborar e revisar o pré-processamento em pandas, implementar o layout e os callbacks do Dash e verificar os filtros, o recorte vazio e o layout em tela pequena no navegador. Também foi usado para ajustar o recorte de colunas ao RP07, mantendo as duas colunas derivadas.
+O Codex foi usado para elaborar e revisar o pré-processamento em pandas, implementar o layout e os callbacks do Dash e verificar os filtros, o recorte vazio e o layout em tela pequena no navegador. Também foi usado para ajustar o recorte de colunas ao RP07, mantendo as duas colunas derivadas.
