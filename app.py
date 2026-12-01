@@ -258,12 +258,6 @@ def atualizar_dashboard(anos, finalidades, classificacoes):
     if classificacoes:
         dff = dff.loc[dff["classificacao_credito"].isin(classificacoes)]
 
-    if dff.empty:
-        graficos_vazios = [figura_vazia(titulo) for titulo in TITULOS.values()]
-        return (
-            "0", "US$ 0", "—", "—", "Nenhum empréstimo neste recorte. Ajuste os filtros.",
-            *graficos_vazios,
-        )
 
     quantidade = len(dff)
     valor_total = dff["valor_emprestimo"].sum()
