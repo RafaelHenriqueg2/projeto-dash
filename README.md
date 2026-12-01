@@ -9,14 +9,14 @@ A fonte é [Lending Club Loan Dataset 2007_2011, de Sparsh Gupta, no Kaggle](htt
 | Requisito | O que foi feito |
 | --- | --- |
 | RP01 | O script chama `head()`, `info()` e `describe()` nas colunas selecionadas, `isna().sum()` na base original e `value_counts()` na finalidade. A base tem 39.717 empréstimos e 111 colunas. Encontramos 54 colunas totalmente vazias, 1.075 valores ausentes em `emp_length` e 50 em `revol_util`. Datas, taxas e prazos vieram em texto. |
-| RP02 | `fillna()` marca os 1.075 casos de tempo de emprego ausente como “não informado”, pois o restante do registro é útil. `dropna()` verifica data de concessão, valor e taxa de juros, essenciais para as análises propostas. Nenhuma linha precisou ser descartada. |
+| RP02 | `dropna()` descarta linhas quando falta a data de concessão, o valor ou a taxa de juros, pois esses campos alimentam os gráficos e indicadores. A base tem todos esses valores, então os 39.717 empréstimos foram preservados. As colunas com ausentes fora do recorte, como `emp_length` e `revol_util`, foram removidas em RP07. |
 | RP03 | `duplicated()` encontrou zero linhas duplicadas no CSV original. O script chama `drop_duplicates()` se houver duplicatas. |
-| RP04 | `pd.to_datetime()` converte o mês e ano de concessão usando o primeiro dia do mês como referência. A taxa vira um número em percentual (por exemplo, `10.65%` vira `10.65`) e o prazo vira um inteiro em meses. |
+| RP04 | `pd.to_datetime()` converte o mês e ano de concessão usando o primeiro dia do mês como referência. A taxa vira um número em percentual (por exemplo, `10.65%` vira `10.65`). |
 | RP05 | `ano` e `mes` são extraídos da data de concessão. |
 | RP06 | `rename()` dá nomes em português às colunas. Nas categorias de texto, o script remove espaços extras, padroniza a caixa e troca sublinhados por espaços na finalidade. |
-| RP07 | `drop()` remove 100 colunas fora do recorte do dashboard, incluindo as vazias, identificadores, campos de texto livre e `revol_util`, que mede uso de crédito rotativo. |
+| RP07 | `drop()` remove as 105 colunas de origem que o dashboard não usa. A base mantém data de concessão, valor do empréstimo, taxa de juros, finalidade, classificação de crédito e situação de pagamento, além das derivadas `ano` e `mes`. |
 | RP08 | `preparar_dados(caminho)` carrega, explora, limpa e devolve o DataFrame. |
-| RP09 | O script grava `data/dataset_limpo.csv` com `to_csv(index=False)`. O resultado tem 39.717 linhas, 13 colunas e nenhuma célula ausente. |
+| RP09 | O script grava `data/dataset_limpo.csv` com `to_csv(index=False)`. O resultado tem 39.717 linhas, 8 colunas e nenhuma célula ausente. |
 
 ## Como executar
 
@@ -46,4 +46,4 @@ Nomes dos integrantes a preencher pelo grupo.
 
 ## Uso de IA
 
-O Codex foi usado para buscar e conferir a base no Kaggle, elaborar e revisar o pré-processamento em pandas, implementar o layout e os callbacks do Dash e verificar os filtros, o recorte vazio e o layout em tela pequena no navegador.
+O Codex foi usado para buscar e conferir a base no Kaggle, elaborar e revisar o pré-processamento em pandas, implementar o layout e os callbacks do Dash e verificar os filtros, o recorte vazio e o layout em tela pequena no navegador. Também foi usado para ajustar o recorte de colunas ao RP07, mantendo as duas colunas derivadas.
