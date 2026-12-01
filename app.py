@@ -68,7 +68,7 @@ def cartao(label, identificador, unidade):
 def painel(identificador):
     return html.Div(
         dcc.Graph(
-            id=identificador, responsive=True, className="chart",
+            id=identificador, responsive=True,
             config={"displayModeBar": False, "scrollZoom": False},
         ),
         className="chart-card",
@@ -232,7 +232,7 @@ def atualizar_dashboard(anos, finalidades, classificacoes):
 
     juros = px.histogram(
         dff, x="taxa_juros_pct", nbins=20,
-        labels={"taxa_juros_pct": "Taxa de juros (%)", "count": "Empréstimos"},
+        labels={"taxa_juros_pct": "Taxa de juros (%)"},
         color_discrete_sequence=["#2b847c"],
     )
     juros.update_traces(hovertemplate="Taxa: %{x}%<br>%{y:,} empréstimos<extra></extra>")
