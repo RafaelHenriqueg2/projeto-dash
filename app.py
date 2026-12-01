@@ -34,12 +34,12 @@ CORES_SITUACAO = {
     "Em andamento": "#667893",
 }
 COR_PRINCIPAL = "#087b66"
-TITULOS = [
-    "Volume concedido por mês",
-    "Principais finalidades",
-    "Distribuição das taxas de juros",
-    "Situação de pagamento",
-]
+TITULOS = {
+    "volume": "Volume concedido por mês",
+    "finalidades": "Principais finalidades",
+    "juros": "Distribuição das taxas de juros",
+    "situacao": "Situação de pagamento",
+}
 FONTE = "https://www.kaggle.com/datasets/imsparsh/lending-club-loan-dataset-2007-2011"
 
 # Cada processo carrega e limpa o CSV uma vez, antes de atender os filtros.
@@ -174,6 +174,68 @@ def figura_vazia(titulo):
     return figura
 
 
+def grafico_volume(dados):
+    mensal = dados.resample("MS", on="data_concessao")["valor_emprestimo"].sum().reset_index()
+    volume = px.line(
+        mensal, x="data_concessao", y="valor_emprestimo", markers=True,
+        labels={"data_concessao": "Mês de concessão", "valor_emprestimo": "Volume (US$)"},
+        color_discrete_sequence=[COR_PRINCIPAL],
+    )
+    volume.update_traces(
+        marker_size=5, line_width=3, fill="tozeroy", fillcolor="rgba(8,123,102,0.10)",
+        hovertemplate="%{x|%m/%Y}<br>US$ %{y:,.0f}<extra></extra>",
+    )
+    volume.update_xaxes(tickformat="%m/%Y", showgrid=False)
+    volume.update_yaxes(rangemode="tozero", separatethousands=True)
+    return estilizar(volume, TITULOS["volume"])
+
+
+def grafico_finalidades(dados):
+    mais_frequentes = dados["finalidade"].value_counts().head(6)
+    finalidades_top = mais_frequentes.rename("quantidade").reset_index()
+    barras = px.bar(
+        finalidades_top, x="quantidade", y="finalidade", orientation="h",
+        labels={"quantidade": "Empréstimos", "finalidade": "Finalidade"},
+        color_discrete_sequence=[COR_PRINCIPAL],
+    )
+    barras.update_traces(hovertemplate="%{y}<br>%{x:,} empréstimos<extra></extra>")
+    barras.update_yaxes(autorange="reversed")
+    barras.update_xaxes(separatethousands=True)
+    return estilizar(barras, TITULOS["finalidades"])
+
+
+def grafico_juros(dados):
+    juros = px.histogram(
+        dados, x="taxa_juros_pct", nbins=20,
+        labels={"taxa_juros_pct": "Taxa de juros (%)"},
+        color_discrete_sequence=["#2b847c"],
+    )
+    juros.update_traces(hovertemplate="Taxa: %{x}%<br>%{y:,} empréstimos<extra></extra>")
+    juros.update_layout(bargap=0.08)
+    juros.update_yaxes(title_text="Empréstimos", separatethousands=True)
+    juros.update_xaxes(showgrid=False)
+    return estilizar(juros, TITULOS["juros"])
+
+
+def grafico_situacao(dados):
+    situacoes = dados["situacao"].value_counts().rename("quantidade").reset_index()
+    pagamento = px.pie(
+        situacoes, names="situacao", values="quantidade", hole=0.65, color="situacao",
+        color_discrete_map=CORES_SITUACAO,
+        labels={"situacao": "Situação", "quantidade": "Empréstimos"},
+    )
+    pagamento.update_traces(
+        textinfo="percent", textposition="inside", textfont_color="white",
+        marker=dict(line=dict(color="white", width=2)),
+        hovertemplate="%{label}<br>%{value:,} empréstimos (%{percent})<extra></extra>",
+    )
+    pagamento.update_layout(
+        legend=dict(orientation="h", x=0.5, xanchor="center", y=-0.055, yanchor="top"),
+        uniformtext_minsize=11, uniformtext_mode="hide",
+    )
+    return estilizar(pagamento, TITULOS["situacao"])
+
+
 @app.callback(
     Output("kpi-quantidade", "children"),
     Output("kpi-volume", "children"),
@@ -189,84 +251,38 @@ def figura_vazia(titulo):
     Input("filtro-classificacao", "value"),
 )
 def atualizar_dashboard(anos, finalidades, classificacoes):
-    # O recorte combina os filtros e cria uma cópia local para as agregações.
+    # Começa pelo período e aplica os outros filtros quando há seleção.
     inicio, fim = anos
-    selecao = df["ano"].between(inicio, fim)
+    dff = df.loc[df["ano"].between(inicio, fim)].copy()
     if finalidades:
-        selecao &= df["finalidade"].isin(finalidades)
+        dff = dff.loc[dff["finalidade"].isin(finalidades)]
     if classificacoes:
-        selecao &= df["classificacao_credito"].isin(classificacoes)
-    dff = df.loc[selecao].copy()
+        dff = dff.loc[dff["classificacao_credito"].isin(classificacoes)]
 
     if dff.empty:
+        graficos_vazios = [figura_vazia(titulo) for titulo in TITULOS.values()]
         return (
             "0", "US$ 0", "—", "—", "Nenhum empréstimo neste recorte. Ajuste os filtros.",
-            *(figura_vazia(titulo) for titulo in TITULOS),
+            *graficos_vazios,
         )
 
-    # Agrega a seleção para os visuais de volume, finalidade e situação.
-    mensal = dff.resample("MS", on="data_concessao")["valor_emprestimo"].sum().reset_index()
-    finalidades_top = dff["finalidade"].value_counts().head(6).rename("quantidade").reset_index()
-    situacoes = dff["situacao"].value_counts().rename("quantidade").reset_index()
-
-    volume = px.line(
-        mensal, x="data_concessao", y="valor_emprestimo", markers=True,
-        labels={"data_concessao": "Mês de concessão", "valor_emprestimo": "Volume (US$)"},
-        color_discrete_sequence=[COR_PRINCIPAL],
-    )
-    volume.update_traces(
-        marker_size=5, line_width=3, fill="tozeroy", fillcolor="rgba(8,123,102,0.10)",
-        hovertemplate="%{x|%m/%Y}<br>US$ %{y:,.0f}<extra></extra>",
-    )
-    volume.update_xaxes(tickformat="%m/%Y", showgrid=False)
-    volume.update_yaxes(rangemode="tozero", separatethousands=True)
-
-    barras = px.bar(
-        finalidades_top, x="quantidade", y="finalidade", orientation="h",
-        labels={"quantidade": "Empréstimos", "finalidade": "Finalidade"},
-        color_discrete_sequence=[COR_PRINCIPAL],
-    )
-    barras.update_traces(hovertemplate="%{y}<br>%{x:,} empréstimos<extra></extra>")
-    barras.update_yaxes(autorange="reversed")
-    barras.update_xaxes(separatethousands=True)
-
-    juros = px.histogram(
-        dff, x="taxa_juros_pct", nbins=20,
-        labels={"taxa_juros_pct": "Taxa de juros (%)"},
-        color_discrete_sequence=["#2b847c"],
-    )
-    juros.update_traces(hovertemplate="Taxa: %{x}%<br>%{y:,} empréstimos<extra></extra>")
-    juros.update_layout(bargap=0.08)
-    juros.update_yaxes(title_text="Empréstimos", separatethousands=True)
-    juros.update_xaxes(showgrid=False)
-
-    pagamento = px.pie(
-        situacoes, names="situacao", values="quantidade", hole=0.65, color="situacao",
-        color_discrete_map=CORES_SITUACAO,
-        labels={"situacao": "Situação", "quantidade": "Empréstimos"},
-    )
-    pagamento.update_traces(
-        textinfo="percent", textposition="inside", textfont_color="white",
-        marker=dict(line=dict(color="white", width=2)),
-        hovertemplate="%{label}<br>%{value:,} empréstimos (%{percent})<extra></extra>",
-    )
-    pagamento.update_layout(
-        legend=dict(orientation="h", x=0.5, xanchor="center", y=-0.055, yanchor="top"),
-        uniformtext_minsize=11, uniformtext_mode="hide",
-    )
-
+    quantidade = len(dff)
     valor_total = dff["valor_emprestimo"].sum()
+    valor_medio = dff["valor_emprestimo"].mean()
+    juros_medios = dff["taxa_juros_pct"].mean()
+    percentual_da_base = 100 * quantidade / len(df)
+
     return (
-        numero(len(dff)),
+        numero(quantidade),
         f"US$ {numero(valor_total)}",
-        f"US$ {numero(dff['valor_emprestimo'].mean(), 2)}",
-        f"{numero(dff['taxa_juros_pct'].mean(), 2)}%",
-        f"{numero(len(dff))} de {numero(len(df))} empréstimos · "
-        f"{numero(100 * len(dff) / len(df), 1)}% da base",
-        estilizar(volume, TITULOS[0]),
-        estilizar(barras, TITULOS[1]),
-        estilizar(juros, TITULOS[2]),
-        estilizar(pagamento, TITULOS[3]),
+        f"US$ {numero(valor_medio, 2)}",
+        f"{numero(juros_medios, 2)}%",
+        f"{numero(quantidade)} de {numero(len(df))} empréstimos · "
+        f"{numero(percentual_da_base, 1)}% da base",
+        grafico_volume(dff),
+        grafico_finalidades(dff),
+        grafico_juros(dff),
+        grafico_situacao(dff),
     )
 
 
