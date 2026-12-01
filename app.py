@@ -77,7 +77,6 @@ def painel(identificador):
 
 app = Dash(__name__, title="Panorama de crédito | Lending Club", update_title=None)
 app.index_string = app.index_string.replace('<html>', '<html lang="pt-BR">', 1)
-server = app.server
 
 app.layout = html.Div([
     html.Header(
